@@ -1,0 +1,2 @@
+Taruh file suara azan kamu di folder assets ini, namanya harus persis: azan.mp3
+Kalau belum ada, aplikasi bunyi beep panjang sebagai pengganti.

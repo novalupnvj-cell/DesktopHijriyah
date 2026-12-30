@@ -28,6 +28,7 @@ function amalanHari(d, hd){
   if(bln==10&&tgl>=2&&tgl<=7) a.unshift('Puasa 6 hari Syawal');
   if(bln==12&&tgl<=9) a.unshift('Awal Dzulhijjah: perbanyak takbir, puasa, sedekah');
   if(bln==12&&tgl==9) a.unshift('Puasa Arafah hari ini');
+  if(typeof puasaBesok==='function') puasaBesok().forEach(x=>a.push('🌙 Besok '+x+', siap-siap niat & sahur malam ini (H-1)'));
   $('amalan').innerHTML = a.map(x=>'<li>'+x+'</li>').join('');
 }
 
@@ -114,5 +115,108 @@ function hadistHariIni(){
  document.getElementById('hadistSumber').textContent=h[1];
 }
 hadistHariIni();
+
+
+
+// Fungsi notifikasi 10 menit sebelum waktu sholat
+let sudahNotif={};
+function notifSholat(){
+ if(!times.Fajr) return;
+ const nama={Fajr:'Subuh',Dhuhr:'Dzuhur',Asr:'Ashar',Maghrib:'Maghrib',Isha:'Isya'};
+ const now=new Date();
+ for(const k in nama){
+  const [a,b]=times[k].split(':'); const t=new Date(); t.setHours(a,b,0);
+  const sisa=Math.floor((t-now)/1000);
+  if(sisa<=600 && sisa>540 && !sudahNotif[k+times[k]]){
+   sudahNotif[k+times[k]]=true;
+   const pesan='⏰ 10 menit lagi '+nama[k]+' ('+times[k].slice(0,5)+'), siap-siap wudhu & ke masjid ya';
+   const bn=document.getElementById('banner'); bn.textContent=pesan; bn.style.display='block';
+   setTimeout(()=>bn.style.display='none',120000);
+   if('Notification' in window && Notification.permission==='granted')
+     new Notification('Desktop Islami Jakarta',{body:pesan});
+  }
+ }
+}
+setInterval(notifSholat,1000);
+document.getElementById('btnNotif').onclick=async()=>{
+ if(!('Notification' in window)) return alert('Browser ini tidak mendukung notifikasi');
+ const izin=await Notification.requestPermission();
+ alert(izin==='granted'?'Notifikasi aktif, bunyi 10 menit sebelum sholat':'Izin notifikasi ditolak, banner di layar tetap muncul');
+};
+
+// Fungsi pengingat puasa H-1: cek besok puasa apa
+function puasaBesok(){
+ const besok=new Date(Date.now()+86400000);
+ const hd=new Date(besok.getTime()+HIJRI_OFFSET_DAYS*86400000);
+ const p=new Intl.DateTimeFormat('en-u-ca-islamic',{day:'numeric',month:'numeric'}).formatToParts(hd);
+ const tgl=+p.find(x=>x.type=='day').value, bln=+p.find(x=>x.type=='month').value;
+ const daftar=[];
+ if(besok.getDay()==1||besok.getDay()==4) daftar.push('Puasa Senin-Kamis');
+ if([13,14,15].includes(tgl)) daftar.push('Puasa Ayyamul Bidh '+tgl+' Hijriyah');
+ if(bln==1&&tgl==9) daftar.push("Puasa Tasu'a");
+ if(bln==1&&tgl==10) daftar.push('Puasa Asyura');
+ if(bln==10&&tgl>=2&&tgl<=7) daftar.push('Puasa 6 hari Syawal');
+ if(bln==12&&tgl==9) daftar.push('Puasa Arafah');
+ if(bln==9) daftar.push('Puasa Ramadhan');
+ return daftar;
+}
+
+
+
+// Fungsi bunyi beep pakai WebAudio, tanpa file suara
+let audioCtx=null;
+function bunyiBeep(jumlah=3){
+ try{
+  audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+  for(let i=0;i<jumlah;i++){
+   const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+   o.frequency.value=880; o.connect(g); g.connect(audioCtx.destination);
+   const t=audioCtx.currentTime+i*0.45;
+   g.gain.setValueAtTime(0.001,t); g.gain.exponentialRampToValueAtTime(0.5,t+0.03);
+   g.gain.exponentialRampToValueAtTime(0.001,t+0.35);
+   o.start(t); o.stop(t+0.4);
+  }
+ }catch(e){}
+}
+
+// Fungsi beep PANJANG pengingat 10 menit sebelum sholat: nada 2 detik, 2 kali
+function bunyiBeepPanjang(){
+ try{
+  audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+  for(let i=0;i<2;i++){
+   const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+   o.frequency.value=880; o.connect(g); g.connect(audioCtx.destination);
+   const t=audioCtx.currentTime+i*2.4;
+   g.gain.setValueAtTime(0.001,t); g.gain.exponentialRampToValueAtTime(0.5,t+0.05);
+   g.gain.setValueAtTime(0.5,t+1.8); g.gain.exponentialRampToValueAtTime(0.001,t+2.0);
+   o.start(t); o.stop(t+2.05);
+  }
+ }catch(e){}
+}
+// Fungsi suara azan pas masuk waktu: putar assets/azan.mp3, kalau file belum ada ganti beep panjang
+function bunyiAzan(nama){
+ const a=new Audio('assets/azan.mp3');
+ a.play().catch(()=>{ bunyiBeep(5); });
+ const bn=document.getElementById('banner');
+ bn.textContent='🕌 Sudah masuk waktu '+nama; bn.style.display='block';
+ setTimeout(()=>bn.style.display='none',180000);
+ if('Notification' in window && Notification.permission==='granted')
+   new Notification('Desktop Islami Jakarta',{body:'Sudah masuk waktu '+nama});
+}
+// Cek tiap detik: beep di H-10 menit, azan di jam sholat persis
+let sudahAzan={};
+setInterval(()=>{
+ if(!times.Fajr) return;
+ const nama={Fajr:'Subuh',Dhuhr:'Dzuhur',Asr:'Ashar',Maghrib:'Maghrib',Isha:'Isya'};
+ const now=new Date();
+ for(const k in nama){
+  const [a,b]=times[k].split(':'); const t=new Date(); t.setHours(a,b,0);
+  const sisa=Math.floor((t-now)/1000);
+  if(sisa<=600 && sisa>540 && !sudahAzan['beep'+k+times[k]]){ sudahAzan['beep'+k+times[k]]=true; bunyiBeepPanjang(); }
+  if(sisa<=0 && sisa>-60 && !sudahAzan['azan'+k+times[k]]){ sudahAzan['azan'+k+times[k]]=true; bunyiAzan(nama[k]); }
+ }
+},1000);
+
+
 
 tick(); load();

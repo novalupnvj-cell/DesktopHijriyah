@@ -23,3 +23,5 @@ dialog img{width:100%;max-height:68dvh;object-fit:contain}
 .hadist h3{margin:0 0 1vmin;font-size:2.6vmin;color:#f5d67b}
 .hadist p{font-size:2.7vmin;line-height:1.45;margin:0}
 .hadist small{font-size:2.2vmin;color:#f5d67b}
+
+#banner{display:none;margin-top:2vmin;background:#f5d67b;color:#123;font-weight:800;font-size:2.8vmin;border-radius:16px;padding:2vmin}
