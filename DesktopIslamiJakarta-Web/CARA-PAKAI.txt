@@ -1,6 +1,0 @@
-FOLDER MASTER WEB - Desktop Islami Jakarta (versi terbaru)
-Fitur: jam, tanggal Masehi+Hijriyah, jadwal sholat Jakarta+GPS, Amalan Hari Ini saja (tanpa amalan mendatang),
-1 Hari 1 Hadist Riwayat Muslim di layar kiri, tombol Dukung Pengembangan + QRIS.
-Struktur: index.html | css/style.css | js/app.js | assets/qris-halal-amanah.jpg
-Pakai: extract, buka index.html di Chrome tablet landscape, pencet Fullscreen.
-Online: upload semua isi folder ke GitHub Pages.
